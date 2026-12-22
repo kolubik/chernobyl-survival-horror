@@ -1,0 +1,188 @@
+# Архитектура Vertical Slice
+
+Статус: утверждена. Код папки `Core/` написан и проверен на заглушках UE, **сборки в Unreal ещё не было**.
+
+## 1. Структура
+
+Один C++-модуль `ZeroAsh`, четыре логические папки:
+
+| Папка | Содержит | Может подключать |
+|---|---|---|
+| `Source/ZeroAsh/Core/` | Интерфейсы, структуры, Data Assets | — |
+| `Source/ZeroAsh/Gameplay/` | Ввод, шум, радиация, сохранения, компоненты игрока | Только `Core/` |
+| `Source/ZeroAsh/AI/` | Автомат, сенсоры, передвижение | Только `Core/` |
+| `Source/ZeroAsh/UI/` | Экранное управление, иконки, оверлей | Только `Core/` |
+
+Gameplay, AI и UI общаются через интерфейсы `Core/`. На C++ — системы, расчёты и автомат. В Blueprints — анимация, звук, эффекты и расстановка на сцене. Числа лежат в Data Assets и таблицах.
+
+### Интерфейсы Core
+
+| Интерфейс | Кто реализует | Зачем |
+|---|---|---|
+| `ICreatureLocomotion` | Компоненты передвижения | Автомат не знает, как движется тварь |
+| `ICreatureSense` | Сенсоры | Любой сигнал становится `FCreatureStimulus` |
+| `INoiseBarrier` | Двери | Множитель радиуса: закрыта — 0,5 |
+| `INoiseListener` | `UAIListenerComponent` | Gameplay передаёт шум в AI |
+| `IBeamSource` | `UFlashlightComponent` | AI читает луч фонарика |
+| `IShelterOccupant` | `UShelterComponent` | AI узнаёт об укрытии и дыхании |
+| `IDosimeterTarget` | Твари | Реакция стрелки ДП-5В |
+| `ISaveable` | Сохраняемые объекты | Снимок состояния |
+
+## 2. Менеджеры
+
+### `InputManager` — `UInputManagerSubsystem`
+
+Local Player Subsystem поверх Enhanced Input.
+
+| Элемент | Назначение |
+|---|---|
+| `UFloatingJoystickWidget` | Левая часть экрана, движение |
+| `ULookSwipeArea` | Правая часть экрана, обзор |
+| `UGyroInputAdapter` | Поворот — наведение луча; крен зарезервирован под выглядывание (ТЗ-17, Alpha) |
+| `FTouchPointerMap` | Роль (`Move`, `Look`, `Action`) закреплена за `PointerIndex` до отпускания пальца |
+| `OnInputActionChanged` | Действие, фаза, значение |
+| `OnInteractPromptChanged` | Тип иконки и ключ строки, а не готовый текст |
+
+Тексты берутся из String Tables `ST_UI`, `ST_Items`, `ST_Subtitles`.
+
+### `NoiseEmissionSystem` — `UNoiseEmissionSubsystem`
+
+World Subsystem. Порядок обработки шума:
+
+1. `USurfaceProbeComponent` лучом под ноги определяет `Water_Deep` или `Concrete_Dry`.
+2. `DT_NoiseProfiles` даёт радиус и громкость.
+3. Луч от источника к слушателю собирает множители `INoiseBarrier`.
+4. `FNoiseEvent::ComputeDepthCm()` считает глубину слышимости.
+5. `UCreatureProfile::ClassifyNoise()` решает, что это значит для твари.
+
+Шаги приходят из анимации, динамо — каждые 0,5 с удержания.
+
+**Канал `SurfaceProbe`** (Project Settings → Collision → New Trace Channel, Default Response = **Block**):
+
+| Объект | Настройка |
+|---|---|
+| Плоскость `Water_Deep` | Query Only, `SurfaceProbe` = Block, `Pawn` = Ignore или Overlap |
+| Сухой пол | Профиль `BlockAll` |
+| Капсула игрока и триггерные объёмы | `SurfaceProbe` = Ignore |
+
+`ECC_GameTraceChannel1` верен, только если канал создан первым. Сверить с `Config/DefaultEngine.ini`:
+
+```ini
+[/Script/Engine.CollisionProfile]
++DefaultChannelResponses=(Channel=ECC_GameTraceChannel1,DefaultResponse=ECR_Block,bTraceType=True,bStaticObject=False,Name="SurfaceProbe")
+```
+
+### `RadiationZoneSystem` — `URadiationZoneSubsystem`
+
+World Subsystem, 10 раз в секунду.
+
+| Элемент | Назначение |
+|---|---|
+| `ARadiationSource` | Мощность на 1 м, `r_min`, `r_max` |
+| `AContaminatedAirVolume` | Доза без фильтра |
+| `UDosimeterComponent` | Стрелка, треск, временное отключение |
+| `OnDoseRateChanged`, `OnNeedleReadingChanged` | Два раздельных канала |
+
+Стрелка реагирует и на фон, и на тварь (ТЗ-13), дозу даёт только излучение.
+
+### `AIStateMachine` — `UAIStateMachineComponent`
+
+| Элемент | Назначение |
+|---|---|
+| `UAIStateBase` | Контракт состояния: вход, обновление, выход |
+| `UCreatureProfile` | Разрешённые состояния, скорости, пороги, правила |
+| Таблица `FStateTransitionRow` | Связи состояний. Числовые пороги — только в профиле |
+| `OnStateChanged` | Старое состояние, новое, причина |
+
+| Тварь | Передвижение | Сенсоры | Состояния | Когда |
+|---|---|---|---|---|
+| «Светляк» | `UNavMeshLocomotion` | Слух, луч | `Patrol`, `Investigate`, `Hunt`, `Stunned`, `Retreat` | Vertical Slice |
+| «Эхо-Мать» | `USplineGraphLocomotion` | Слух | `Patrol`, `Stalk`, `Investigate`, `Hunt`, `Retreat` | Alpha |
+| «Пустотник» | `UTeleportLocomotion` | `UGazeSensorComponent` | `Stalk`, `Retreat` | Alpha |
+
+### `SaveLoadManager` — `USaveLoadSubsystem`
+
+Game Instance Subsystem. Сейчас заготовка: `ISaveable`, `FSaveSnapshot` с номером версии, `OnSaveCompleted`, `OnLoadCompleted`. Запись JSON с шифрованием (ТЗ-61) — в Alpha. При смерти в Vertical Slice сцена перезапускается.
+
+### Компоненты игрока
+
+`UFlashlightComponent`, `UBreathComponent`, `UShelterComponent`, `UPlayerConditionComponent` (доза; HP и пси-фон — в Alpha).
+
+## 3. Автомат «Светляка» (ТЗ-22)
+
+```
+Patrol ──шум──► Investigate ──глубокий шум──► Hunt
+  │                 │                           ▲
+  │ луч в упор      │ луч в упор                │ рывок
+  └──────────► Stunned (1,5 с) ─────────────────┘
+Hunt ──8 с без сигналов──► Retreat ──► Patrol
+Investigate ──8 с без находок──► Patrol
+```
+
+Из `Retreat` шум и луч действуют так же, как из `Patrol`.
+
+| Правило | Значение |
+|---|---|
+| Луч «в упор» | До 6 м, до 10° от оси, преград нет, от 0,3 с |
+| Луч издалека | 6–15 м: `Investigate` к источнику света |
+| `Stunned` | Замирает на 1,5 с |
+| Рывок | Фаза внутри `Hunt`: 7 м/с, до 8 м, к точке игрока на момент старта |
+| После рывка | Пауза 2 с, затем преследование 3,2 м/с |
+| Откат ослепления | 8 с после выхода из `Stunned` |
+| Глубокий шум | Глубина от 8 м или любой шум ближе 1,5 м, кроме болта |
+| Скорости | `Patrol` 0,9 м/с, `Investigate` 1,8 м/с |
+| Поиск | 8 с, у занятого укрытия — 6 с |
+| Поимка | Ближе 1,0 м в `Hunt` |
+
+**Защита от бесконечных рывков:**
+
+- Рывок запускает только переход `Stunned → Hunt`.
+- Луч во время отката переводит в `Hunt` без рывка из `Patrol`, `Investigate` и `Retreat`.
+- В `Hunt` луч лишь обновляет цель и таймер охоты, даже когда откат закончился.
+
+Одновременные сигналы: луч в упор важнее глубокого шума, глубокий — важнее обычного.
+
+## 4. Тестовая сцена `L_VS_Greybox`
+
+| Участок | Размер | Что проверяем |
+|---|---|---|
+| С1. Сухой коридор | 16 × 3 м | Шаги по `Concrete_Dry`, луч, рывок |
+| С2. Вода с островками | 12 × 6 м | `Water_Deep`, смена поверхности |
+| С3. Комната с укрытиями | 10 × 10 м | Шкаф, стол, дыхание, дверь-преграда |
+| С4. Ниша с очагом | 6 × 4 м | Стрелка, треск, доза |
+| С5. Нагрузочный угол | 12 × 8 м | Вода, 2 струи пара, туман, тень фонарика, тварь |
+
+Болта как механики в сцене нет, есть отладочный источник шума с его параметрами.
+
+### Приёмка механик
+
+| Проверка | Критерий |
+|---|---|
+| Слух | На 0,5 м внутри радиуса слышно 10 из 10, на 0,5 м снаружи — 0 из 10 |
+| Динамо | До 10 м — `Hunt`, 10–18 м — `Investigate` |
+| Луч | Замирание и рывок 10 из 10. Через стену — 0 из 10 |
+| Укрытие | С задержкой дыхания тварь уходит, при вдохе ближе 3 м — `Hunt` |
+| Радиация | Доза совпадает с расчётом в пределах 5%, ближе 0,5 м не растёт |
+| Мультитач | Движение, обзор и динамо работают одновременно |
+| Локализация | В виджетах нет текста, вписанного вручную |
+
+### Приёмка производительности
+
+Adreno 642L и Mali-G68 MC4, участок С5.
+
+| Показатель | Порог |
+|---|---|
+| Медианный кадр | До 27 мс |
+| 95% кадров | До 33,3 мс |
+| Draw Calls | До 125 |
+| Прогон 10 минут | Медиана растёт не больше чем на 10% |
+| Флагманы | Медиана 13–14 мс |
+
+### Сравнительные замеры
+
+Один и тот же пролёт камеры, по 3 прогона, ограничение FPS снято. Сравниваем общее время кадра.
+
+| Сравнение | Правило выбора |
+|---|---|
+| UI-оверлей или Post-Process (ТЗ-37) | Оверлей, если он укладывается в 0,5 мс на Mali-G68. Post-Process — если оверлей не уложился или зерно выглядит плохо, а сам Post-Process в 0,5 мс укладывается |
+| Mobile Forward или Deferred | Forward, если Deferred не быстрее хотя бы на 1 мс на обоих устройствах. На OpenGL ES 3.2 доступен только Forward |
