@@ -1,8 +1,10 @@
-"""Синтезирует звуки пробы. Нужен только numpy.
+"""Синтезирует звуки пробы. Нужны numpy и espeak-ng (голос диктора в интро).
 
 Запуск: python3 tools/make_sounds.py assets/sound
 """
+import subprocess
 import sys
+import tempfile
 import wave
 
 import numpy as np
@@ -164,6 +166,85 @@ def scrape():
     return x + np.sin(2 * np.pi * (2350 + 60 * np.sin(2 * np.pi * 5 * s)) * s) * grain / grain.max() * .10 * np.sin(np.pi * s / 1.5)
 
 
+# --- Интро (docs/intro_chronology_spec.md) ---
+
+def evening():
+    """Тихий вечер: лёгкий ветер, сверчки, далёкие птицы."""
+    s = t(9.)
+    x = band(white(len(s)), 120, 700) * (.5 + .2 * np.sin(2 * np.pi * s * 2 / 9))
+    for f, rate, shift, gain in ((4150, 9, 0, .10), (3720, 7, .4, .07)):  # целое число трелей на петлю
+        trill = np.clip(np.sin(2 * np.pi * rate / 9 * s + shift), 0, 1) ** .5
+        x += np.sin(2 * np.pi * f * s) * np.clip(np.sin(2 * np.pi * 31 * s), 0, 1) ** 2 * trill * gain
+    for at in (1.4, 1.75, 4.9, 5.2, 5.5, 7.6):
+        n = t(.16)
+        f = RNG.uniform(2300, 2900)
+        put(x, at, np.sin(2 * np.pi * (f * n - 2600 * n * n)) * np.sin(np.pi * n / .16) ** 2, .10)
+    return x
+
+
+def clock_tick():
+    x = ring([2100, 3350, 5200], .010, .25) + .5 * ring([610, 940], .02, .25)
+    return x + env(band(white(len(x)), 1500, 8000), .0004, .003) * 2
+
+
+def blast_far():
+    """Глухой далёкий удар и раскат."""
+    s = t(4.)
+    x = np.sin(2 * np.pi * (38 * s + 5 * np.exp(-s * 5))) * np.exp(-s / .7) * np.minimum(s / .008, 1) * 1.5
+    x += band(white(len(s)), 25, 190) * np.exp(-s / 1.1) * np.minimum(s / .03, 1) * 3
+    return x * np.clip((4 - s) / .8, 0, 1)
+
+
+def blast_second():
+    """Второй Взрыв: удар, растущий рёв и искажённый гул 50 Гц."""
+    s = t(5.)
+    x = np.sin(2 * np.pi * (31 * s + 9 * np.exp(-s * 4))) * np.exp(-s / 1.3) * 2.2
+    x += band(white(len(s)), 22, 260) * np.exp(-s / 1.6) * 4
+    x += band(white(len(s)), 200, 1500) * np.clip(s / 1.2, 0, 1) * np.exp(-s / 1.5) * .7
+    wobble = 50 * s + 1.2 * np.sin(2 * np.pi * 3.3 * s)
+    x += np.tanh(4 * np.sin(2 * np.pi * wobble) + 2 * np.sin(2 * np.pi * 3 * wobble)) * .35 * np.clip(s / .8, 0, 1)
+    return x * np.minimum(s / .004, 1) * np.clip((5 - s) / .7, 0, 1)
+
+
+def geiger():
+    """Счётчик у предела шкалы: почти сплошной треск."""
+    out = np.zeros(SR * 3)
+    at = 0.
+    while at < 3:
+        put(out, at, env(band(white(220), 1200, 7000), .0002, .0011), RNG.uniform(.6, 1))
+        at += .002 + RNG.exponential(.011)
+    return out
+
+
+def wind():
+    s = t(10.)
+    gust = .55 + .3 * np.sin(2 * np.pi * s / 10 + 1) + .15 * np.sin(2 * np.pi * 3 * s / 10)
+    x = band(white(len(s)), 60, 420) * gust
+    return x + band(white(len(s)), 520, 760, .15) * np.clip(np.sin(2 * np.pi * 2 * s / 10), 0, 1) ** 2 * .5
+
+
+def announcer():
+    """Диктор из уличного рупора, обрывается на полуслове."""
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        subprocess.run(["espeak-ng", "-v", "ru", "-s", "185", "-p", "18", "-w", f.name,
+                        "Внимание! Всем жителям оставаться в домах"], check=True)
+        with wave.open(f.name) as w:
+            rate, raw = w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+    s = np.arange(int(len(raw) / rate * SR)) / SR
+    x = np.interp(s, np.arange(len(raw)) / rate, raw)
+    loud = np.convolve(np.abs(x) > .02, np.ones(SR // 5), 'same') > 0  # пауза между фразами не длиннее 0,2 с
+    x = band(x[loud], 420, 2600, .2)
+    x = np.tanh(x / np.abs(x).max() * 5)
+    for delay, gain in ((.11, .45), (.23, .28), (.41, .15)):  # эхо между домами
+        d = int(delay * SR)
+        x[d:] += x[:-d] * gain
+    x = x * (1 + .15 * np.sin(2 * np.pi * 50 * np.arange(len(x)) / SR)) + band(white(len(x)), 500, 3500) * .12
+    cut = int(1.95 * SR)
+    x = x[:cut]
+    x[-90:] *= np.linspace(1, 0, 90)
+    return x
+
+
 def save(folder, name, x, peak):
     x = x - x.mean()
     x = np.tanh(x / np.percentile(np.abs(x), 99.7) * 1.1)
@@ -183,5 +264,8 @@ if __name__ == "__main__":
     for name, make, peak in (("dynamo_loop", dynamo, .7), ("hum_loop", hum, .5), ("breath_loop", breath_loop, .6),
                              ("gasp", gasp, .9), ("heartbeat_loop", heartbeat, .9), ("drip", drip, .6),
                              ("crackle_loop", crackle, .9), ("hiss_loop", hiss_loop, .7), ("hiss_burst", hiss_burst, .95),
-                             ("scrape", scrape, .8)):
+                             ("scrape", scrape, .8),
+                             ("evening_loop", evening, .5), ("clock_tick", clock_tick, .6), ("blast_far", blast_far, .9),
+                             ("blast_second", blast_second, .95), ("geiger_loop", geiger, .8), ("wind_loop", wind, .6),
+                             ("announcer", announcer, .8)):
         save(F, name, make(), peak)

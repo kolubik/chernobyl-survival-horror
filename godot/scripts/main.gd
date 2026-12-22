@@ -8,8 +8,6 @@ const MAX_SCALE := 0.9
 @onready var _firefly: Firefly = $Firefly
 @onready var _hud: Hud = $Ui/Hud
 
-static var _title_shown := false
-
 var _scale := MAX_SCALE
 var _drip_in := 3.0
 var _drip: AudioStreamPlayer3D
@@ -33,18 +31,9 @@ func _ready() -> void:
 	_player.breath.forced_inhale.connect(_firefly.receive_forced_inhale)
 	_firefly.caught_player.connect(_on_caught)
 	_firefly.start(0)
-	if _title_shown:
-		_hud.player = _player
-	else:
-		_firefly.set_physics_process(false)
-		_hud.show_title(_begin)
-	get_viewport().scaling_3d_scale = _scale
-
-
-func _begin() -> void:
-	_title_shown = true
 	_hud.player = _player
-	_firefly.set_physics_process(true)
+	_hud.fade_in(1.2)
+	get_viewport().scaling_3d_scale = _scale
 
 
 # Гибель: тварь перед лицом, темнота, сцена сначала.

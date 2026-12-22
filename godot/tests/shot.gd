@@ -28,10 +28,7 @@ func _run() -> void:
 	root.add_child(main)
 	main._scale = 0.5 # на программном рендере автоподбор разрешения не нужен
 	var hud: Hud = main.get_node("Ui/Hud")
-	hud._on_title_closed = Callable()
-	hud._title.visible = false
 	hud._curtain.visible = false
-	main._begin()
 	var player: Player = main.get_node("Player")
 	var firefly: Firefly = main.get_node("Firefly")
 	firefly.set_physics_process(false)

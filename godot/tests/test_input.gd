@@ -19,11 +19,7 @@ func _drag(index: int, at: Vector2, relative: Vector2) -> void:
 
 
 func _run() -> void:
-	check(hud._title.text == "Наденьте наушники для выживания", "экран про наушники")
-	check(hud.player == null and not firefly.is_physics_processing(), "до касания игра ждёт")
-	_touch(0, Vector2(600, 300), true)
-	_touch(0, Vector2(600, 300), false)
-	check(hud.player == player and firefly.is_physics_processing(), "касание начинает игру")
+	check(hud.player == player and firefly.is_physics_processing(), "игра идёт сразу: вступление в отдельной сцене")
 	firefly.set_physics_process(false)
 	firefly.position = Vector3(0, 40, 0)
 	check(root.tr("Action.Dynamo") == "Крутить динамо", "строка из таблицы")

@@ -27,11 +27,11 @@ static func stream(id: String) -> AudioStream:
 	return source
 
 
-static func flat(parent: Node, id: String, volume_db: float) -> AudioStreamPlayer:
+static func flat(parent: Node, id: String, volume_db: float, bus := BUS) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream(id)
 	player.volume_db = volume_db
-	player.bus = BUS
+	player.bus = bus
 	parent.add_child(player)
 	return player
 

@@ -22,8 +22,6 @@ var _center := Vector2.ZERO
 var _knob := Vector2.ZERO
 var _debug := Label.new()
 var _curtain := ColorRect.new()
-var _title := Label.new()
-var _on_title_closed := Callable()
 
 
 func _ready() -> void:
@@ -42,22 +40,14 @@ func _ready() -> void:
 	add_child(_debug)
 
 	_curtain.color = Color(0, 0, 0, 0)
-	_title.add_theme_font_size_override("font_size", 34)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.modulate = Color(0.85, 0.82, 0.76, 0)
-	for node: Control in [_curtain, _title]:
-		node.set_anchors_preset(Control.PRESET_FULL_RECT)
-		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(node)
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_curtain)
 
 
-# Экран перед началом (ТЗ-45). Закрывается касанием.
-func show_title(on_closed: Callable) -> void:
-	_on_title_closed = on_closed
+func fade_in(seconds: float) -> void:
 	_curtain.color.a = 1.0
-	_title.text = tr("Headphones.Title")
-	create_tween().tween_property(_title, "modulate:a", 1.0, 1.0)
+	create_tween().tween_property(_curtain, "color:a", 0.0, seconds)
 
 
 func fade_out(delay: float, seconds: float) -> void:
@@ -100,13 +90,6 @@ func release_all() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _on_title_closed.is_valid():
-		if event is InputEventScreenTouch and event.pressed:
-			_on_title_closed.call()
-			_on_title_closed = Callable()
-			_title.visible = false
-			create_tween().tween_property(_curtain, "color:a", 0.0, 1.2)
-		return
 	if player == null:
 		return
 	if event is InputEventScreenTouch:

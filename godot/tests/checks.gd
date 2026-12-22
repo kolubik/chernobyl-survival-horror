@@ -1,5 +1,5 @@
 extends SceneTree
-# Общая часть проверок: сцена без заставки, тварь стоит, шаги считает сама проверка.
+# Общая часть проверок: тварь стоит, шаги считает сама проверка.
 
 const DT := 1.0 / 60.0
 const S := FireflyRules.State
@@ -35,10 +35,8 @@ func _run() -> void:
 	pass
 
 
-# Убрать заставку и оставить тварь под управлением проверки
+# Оставить тварь под управлением проверки
 func begin() -> void:
-	hud._on_title_closed = Callable()
-	main._begin()
 	firefly.set_physics_process(false)
 
 
