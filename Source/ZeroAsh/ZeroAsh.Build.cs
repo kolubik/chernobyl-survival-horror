@@ -33,7 +33,13 @@ public class ZeroAsh : ModuleRules
 		// AIModule: AAIController и движение по NavMesh. NavigationSystem напрямую код не вызывает.
 		PublicDependencyModuleNames.Add("AIModule");
 
-		// Добавим вместе с кодом, который их использует:
-		//   UI/       : UMG, Slate, SlateCore
+		// UI/
+		// UMG: виджеты. SlateCore: FReply, FGeometry, FPointerEvent. Slate: типы в заголовках UMG.
+		PublicDependencyModuleNames.AddRange(new string[]
+		{
+			"UMG",
+			"Slate",
+			"SlateCore"
+		});
 	}
 }

@@ -36,7 +36,7 @@ Game Instance Subsystem в `Core/`. Через него папки узнают 
 
 | Событие или список | От кого | Кому |
 |---|---|---|
-| `OnInteractPromptChanged`, `OnBreathChanged`, `OnPlayerConditionChanged` | Gameplay | UI |
+| `OnInteractPromptChanged`, `OnBreathChanged`, `OnPlayerConditionChanged`, `OnPlayerShelterChanged` | Gameplay | UI |
 | `OnForcedInhale` | Gameplay | AI |
 | `OnDosimeterDisableRequested` | AI (вопль, Alpha) | Gameplay |
 | `OnPlayerLost` | AI или Gameplay | `SaveLoadManager` |
@@ -124,6 +124,17 @@ Game Instance Subsystem. Сейчас заготовка: `ISaveable`, `FSaveSna
 `UFlashlightComponent`, `UBreathComponent`, `UShelterComponent`, `UPlayerConditionComponent` (доза, HP, кровотечение, фильтр; пси-фон только хранится, расчёт — в Alpha).
 
 `AZeroPlayerCharacter` соединяет их с вводом. `ANoiseDoor` и `AShelterSpot` — дверь и укрытие для сцены. Консольная команда `ZeroBolt` — отладочный удар болта.
+
+### Виджеты
+
+| Класс | Назначение |
+|---|---|
+| `UFloatingJoystickWidget` | Плавающий джойстик, левая часть экрана |
+| `ULookSwipeWidget` | Обзор свайпом, правая часть экрана |
+| `UContextInteractWidget` | Контекстная иконка и кнопки действий. «Задержать дыхание» видна только в укрытии |
+| `UDiegeticOverlayWidget` | Зерно, виньетка, белые точки, краснота, капли на стекле и полоска дыхания |
+
+Параметры оверлея считает `Core/ZeroOverlayRules.h`, виджет их только показывает.
 
 ## 3. Автомат «Светляка» (ТЗ-22)
 

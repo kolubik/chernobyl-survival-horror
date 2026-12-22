@@ -19,6 +19,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "ZeroAsh|Shelter")
 	FZeroShelterSignature OnShelterChanged;
 
+	virtual void BeginPlay() override;
+
 	UFUNCTION(BlueprintCallable, Category = "ZeroAsh|Shelter")
 	void EnterShelter(const FVector& InShelterLocation);
 
@@ -32,6 +34,8 @@ public:
 	virtual FVector GetShelterLocation() const override { return ShelterLocation; }
 
 private:
+	void NotifyChanged();
+
 	FVector ShelterLocation = FVector::ZeroVector;
 	bool bInShelter = false;
 };

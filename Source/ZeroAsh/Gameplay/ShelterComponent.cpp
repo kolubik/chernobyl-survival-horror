@@ -1,11 +1,31 @@
 #include "Gameplay/ShelterComponent.h"
 
 #include "GameFramework/Actor.h"
+#include "Core/ZeroCoreHub.h"
 #include "Gameplay/BreathComponent.h"
 
 UShelterComponent::UShelterComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UShelterComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	// После перезапуска уровня в UZeroCoreHub могло остаться прежнее значение.
+	if (UZeroCoreHub* Hub = UZeroCoreHub::Get(this))
+	{
+		Hub->PublishPlayerShelter(bInShelter);
+	}
+}
+
+void UShelterComponent::NotifyChanged()
+{
+	OnShelterChanged.Broadcast(bInShelter);
+	if (UZeroCoreHub* Hub = UZeroCoreHub::Get(this))
+	{
+		Hub->PublishPlayerShelter(bInShelter);
+	}
 }
 
 void UShelterComponent::EnterShelter(const FVector& InShelterLocation)
@@ -14,7 +34,7 @@ void UShelterComponent::EnterShelter(const FVector& InShelterLocation)
 	{
 		bInShelter = true;
 		ShelterLocation = InShelterLocation;
-		OnShelterChanged.Broadcast(true);
+		NotifyChanged();
 	}
 }
 
@@ -29,7 +49,7 @@ void UShelterComponent::ExitShelter()
 	{
 		Breath->StopHolding();
 	}
-	OnShelterChanged.Broadcast(false);
+	NotifyChanged();
 }
 
 bool UShelterComponent::IsHoldingBreath() const

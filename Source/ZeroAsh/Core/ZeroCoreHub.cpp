@@ -40,6 +40,24 @@ UZeroCoreHub* UZeroCoreHub::Get(const UObject* WorldContext)
 	return GameInstance ? GameInstance->GetSubsystem<UZeroCoreHub>() : nullptr;
 }
 
+void UZeroCoreHub::PublishInteractPrompt(const FInteractPrompt& Prompt)
+{
+	CurrentPrompt = Prompt;
+	OnInteractPromptChanged.Broadcast(CurrentPrompt);
+}
+
+void UZeroCoreHub::PublishPlayerCondition(const FPlayerConditionState& Condition)
+{
+	CurrentCondition = Condition;
+	OnPlayerConditionChanged.Broadcast(CurrentCondition);
+}
+
+void UZeroCoreHub::PublishPlayerShelter(bool bIsInShelter)
+{
+	bPlayerInShelter = bIsInShelter;
+	OnPlayerShelterChanged.Broadcast(bPlayerInShelter);
+}
+
 void UZeroCoreHub::RegisterNoiseListener(UObject* Listener)
 {
 	AddAndPrune(NoiseListeners, Listener);

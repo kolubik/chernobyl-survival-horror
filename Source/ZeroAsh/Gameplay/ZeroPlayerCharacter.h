@@ -83,28 +83,28 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<UCameraComponent> Camera;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<USpotLightComponent> FlashlightBeam;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<UFlashlightComponent> Flashlight;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<UDosimeterComponent> Dosimeter;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<USurfaceProbeComponent> SurfaceProbe;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<UBreathComponent> Breath;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<UShelterComponent> Shelter;
 
-	UPROPERTY(VisibleAnywhere, Category = "ZeroAsh|Player")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Player")
 	TObjectPtr<UPlayerConditionComponent> Condition;
 
 private:

@@ -10,6 +10,7 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FZeroInteractPromptSignature, const FInteractPrompt&, Prompt);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FZeroBreathSignature, float, NormalizedReserve, bool, bIsHolding);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FZeroPlayerShelterSignature, bool, bIsInShelter);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FZeroForcedInhaleSignature, const FVector&, Location);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FZeroPlayerConditionSignature, const FPlayerConditionState&, Condition);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FZeroDisableDosimeterSignature, float, Seconds);
@@ -62,6 +63,19 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "ZeroAsh|Events")
 	FZeroPlayerConditionSignature OnPlayerConditionChanged;
 
+	UPROPERTY(BlueprintAssignable, Category = "ZeroAsh|Events")
+	FZeroPlayerShelterSignature OnPlayerShelterChanged;
+
+	// Запоминают последнее значение и рассылают событие. HUD появляется позже игрока,
+	// поэтому виджет при создании сначала читает текущее состояние.
+	void PublishInteractPrompt(const FInteractPrompt& Prompt);
+	void PublishPlayerCondition(const FPlayerConditionState& Condition);
+	void PublishPlayerShelter(bool bIsInShelter);
+
+	const FInteractPrompt& GetInteractPrompt() const { return CurrentPrompt; }
+	const FPlayerConditionState& GetPlayerCondition() const { return CurrentCondition; }
+	bool IsPlayerInShelter() const { return bPlayerInShelter; }
+
 	// Gameplay -> AI. Проверка укрытия, а не шум (П-17).
 	UPROPERTY(BlueprintAssignable, Category = "ZeroAsh|Events")
 	FZeroForcedInhaleSignature OnForcedInhale;
@@ -91,4 +105,7 @@ private:
 	TArray<TWeakObjectPtr<UObject>> NoiseListeners;
 	TArray<TWeakObjectPtr<UObject>> DosimeterTargets;
 	TWeakObjectPtr<UObject> InputRouter;
+	FInteractPrompt CurrentPrompt;
+	FPlayerConditionState CurrentCondition;
+	bool bPlayerInShelter = false;
 };

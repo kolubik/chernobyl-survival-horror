@@ -8,6 +8,8 @@
 | [prologue_spec_variant_a.md](prologue_spec_variant_a.md) | Пролог «Затопленный подземный переход и котельная», пороги «Пустотника», промпты | Утверждён, финальная редакция |
 | [vs_architecture.md](vs_architecture.md) | Модуль `ZeroAsh`, системы, автомат, приёмка | Утверждена |
 | [pc_bootstrap_checklist.md](pc_bootstrap_checklist.md) | Создание проекта на Windows и первая сборка | Рабочая инструкция |
+| [greybox_vs_guide.md](greybox_vs_guide.md) | Сборка сцены `L_VS_Greybox`, приёмка и замеры | Рабочая инструкция |
+| [data/](data/) | CSV для Data Table и String Table | Импортировать в редактор |
 
 Все игровые числа — стартовые значения для настройки на тестах. В документах расстояния указаны в метрах, в коде — в сантиметрах (суффикс `Cm`).
 

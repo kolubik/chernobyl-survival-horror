@@ -99,7 +99,7 @@ void UPlayerConditionComponent::NotifyChanged() const
 {
 	if (UZeroCoreHub* Hub = UZeroCoreHub::Get(this))
 	{
-		Hub->OnPlayerConditionChanged.Broadcast(State);
+		Hub->PublishPlayerCondition(State);
 	}
 }
 

@@ -46,6 +46,9 @@ void UInputManagerSubsystem::SetupInput(UZeroInputConfig* InConfig, UEnhancedInp
 		}
 	}
 
+	// Подсистема переживает перезапуск уровня: старая подсказка не должна остаться на экране.
+	SetInteractPrompt(FInteractPrompt());
+
 	if (!Config || !EnhancedInput || !EnhancedSubsystem)
 	{
 		UE_LOG(LogZeroAsh, Error, TEXT("InputManager: no UZeroInputConfig or Enhanced Input. Check the EnhancedInput plugin and the default input classes."));
@@ -101,7 +104,7 @@ void UInputManagerSubsystem::SetInteractPrompt(const FInteractPrompt& Prompt)
 	const UGameInstance* GameInstance = LocalPlayer ? LocalPlayer->GetGameInstance() : nullptr;
 	if (UZeroCoreHub* Hub = GameInstance ? GameInstance->GetSubsystem<UZeroCoreHub>() : nullptr)
 	{
-		Hub->OnInteractPromptChanged.Broadcast(CurrentPrompt);
+		Hub->PublishInteractPrompt(CurrentPrompt);
 	}
 }
 

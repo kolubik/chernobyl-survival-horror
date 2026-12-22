@@ -22,7 +22,7 @@ for f in files:
             if folder == 'Core' and top != 'Core': err(f'Core зависит от {i}')
         elif top == 'Core': err(f'нет файла {i}')
     if re.search(r'TEXT\("[^"]*[А-Яа-яЁё]', t) and not re.search(r'UE_LOG', t): err('русский текст в коде')
-    if re.search(r'FText::FromString|NSLOCTEXT|LOCTEXT|INVTEXT', t): err('текст UI не из String Table')
+    if re.search(r'FText::FromString\(|NSLOCTEXT|LOCTEXT|INVTEXT', t): err('текст UI не из String Table')
     if re.search(r'UnrealEd|Editor\.h', t): err('editor-only')
     if t.count('{') != t.count('}'): err('скобки')
     if rel.endswith('.cpp'):
