@@ -73,7 +73,7 @@ template<class T> struct TSet {
 };
 template<class K, class Val> struct TMap {
 	std::map<K, Val> M; Val& Add(const K& Key, const Val& X) { return M[Key] = X; } Val* Find(const K& Key) { auto I = M.find(Key); return I == M.end() ? nullptr : &I->second; }
-	const Val* Find(const K& Key) const { auto I = M.find(Key); return I == M.end() ? nullptr : &I->second; } bool Contains(const K& Key) const { return M.count(Key) > 0; }
+	const Val* Find(const K& Key) const { auto I = M.find(Key); return I == M.end() ? nullptr : &I->second; } bool Contains(const K& Key) const { return M.count(Key) > 0; } Val& operator[](const K& Key) { return M.at(Key); } const Val& operator[](const K& Key) const { return M.at(Key); }
 	int32 Remove(const K& Key) { return (int32)M.erase(Key); } void Reset() { M.clear(); } int32 Num() const { return (int32)M.size(); } bool IsEmpty() const { return M.empty(); }
 	struct TPair { const K& Key; Val& Value; }; struct It { typename std::map<K, Val>::iterator I; TPair operator*() { return { I->first, I->second }; } It& operator++() { ++I; return *this; } bool operator!=(const It& O) const { return I != O.I; } };
 	It begin() { return { M.begin() }; } It end() { return { M.end() }; }

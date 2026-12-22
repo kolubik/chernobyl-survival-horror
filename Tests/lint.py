@@ -64,5 +64,10 @@ for f in files:
 b = open(os.path.join(SRC, 'ZeroAsh.Build.cs'), encoding='utf-8').read(); code = re.sub(r'//[^\n]*', '', b)
 if 'UnrealEd' in code: bad.append('Build.cs: UnrealEd')
 if b.count('{') != b.count('}'): bad.append('Build.cs: скобки')
+import csv
+ui = {r['Key'] for r in csv.DictReader(open(os.path.join(ROOT, 'docs', 'data', 'ST_UI_keys.csv'), encoding='utf-8-sig'))}
+used = set()
+for f in files: used |= set(re.findall(r'TEXT\("((?:Interact|Action|Headphones)\.[\w.]+)"\)', open(f, encoding='utf-8').read()))
+bad += [f'нет ключа {k} в ST_UI_keys.csv' for k in sorted(used - ui)]
 print(f'lint       файлов {len(files)}, UPROPERTY {props}, типов {len(names)}, ошибок {len(bad)}')
 print('\n'.join(bad)); sys.exit(bool(bad))

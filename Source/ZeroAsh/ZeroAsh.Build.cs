@@ -29,8 +29,11 @@ public class ZeroAsh : ModuleRules
 			"PhysicsCore"
 		});
 
+		// AI/
+		// AIModule: AAIController и движение по NavMesh. NavigationSystem напрямую код не вызывает.
+		PublicDependencyModuleNames.Add("AIModule");
+
 		// Добавим вместе с кодом, который их использует:
-		//   AI/       : AIModule, NavigationSystem
 		//   UI/       : UMG, Slate, SlateCore
 	}
 }

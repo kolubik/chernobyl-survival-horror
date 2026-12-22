@@ -69,6 +69,9 @@ struct ZEROASH_API FGazeThresholds
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Gaze", meta = (ClampMin = "0.0"))
 	float PenaltyDoseSv = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ZeroAsh|Gaze", meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float PenaltyPsiPercent = 100.0f;
 };
 
 // ---------------------------------------------------------------------------
@@ -100,7 +103,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ZeroAsh|States")
 	TArray<ECreatureState> AllowedStates;
 
-	// Row Structure таблицы: FStateTransitionRow.
+	// Row Structure таблицы: FStateTransitionRow. Пусто: переходы «Светляка» из AI/FireflyTransitions.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ZeroAsh|States")
 	TObjectPtr<UDataTable> TransitionTable = nullptr;
 

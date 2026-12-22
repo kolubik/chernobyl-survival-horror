@@ -1,0 +1,11 @@
+---,Action,Surface,RadiusCm,Loudness
+Crouch_Dry,StepCrouch,ConcreteDry,150.0,Quiet
+Crouch_Water,StepCrouch,WaterDeep,500.0,Quiet
+Walk_Dry,StepWalk,ConcreteDry,500.0,Normal
+Walk_Water,StepWalk,WaterDeep,1100.0,Normal
+Run_Dry,StepRun,ConcreteDry,1100.0,Loud
+Run_Water,StepRun,WaterDeep,2000.0,Loud
+Bolt_Dry,BoltImpact,ConcreteDry,1600.0,Normal
+Bolt_Water,BoltImpact,WaterDeep,1400.0,Normal
+Dynamo_Dry,Dynamo,ConcreteDry,1800.0,Loud
+Dynamo_Water,Dynamo,WaterDeep,1800.0,Loud
