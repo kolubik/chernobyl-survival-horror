@@ -1,3 +1,9 @@
 keys,ru
+Headphones.Title,Наденьте наушники для выживания
+Interact.Shelter.Enter,Спрятаться
+Interact.Shelter.Exit,Выйти
+Action.HoldBreath,Задержать дыхание
 Action.Dynamo,Крутить динамо
 Action.Flashlight,Фонарик
+Action.Crouch,Присесть
+Action.Run,Бежать

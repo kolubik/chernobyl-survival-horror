@@ -1,6 +1,13 @@
 # Проба на Godot
 
-Тестовая сцена для телефона: коридор С1 и комната С3, управление, фонарик и динамо. Основная версия игры остаётся на Unreal в `Source/`.
+Тестовая сцена для телефона. Основная версия игры остаётся на Unreal в `Source/`.
+
+- Участки С1 (коридор), С2 (вода) и С3 (комната) соединены по кругу.
+- Управление, фонарик и динамо, шаг, бег и приседание.
+- «Светляк»: патруль, поиск, охота, ослепление, рывок, отход. Слышит шум и видит луч.
+- Два укрытия (шкаф и стол), задержка дыхания.
+
+Числа и правила взяты из `Source/ZeroAsh/` и `docs/data/`.
 
 Движок: Godot 4.6.3, рендер Mobile (Vulkan), запасной — OpenGL ES 3.
 
@@ -21,10 +28,19 @@ godot --headless --path . --export-release Android build/zeroash-probe.apk
 ## Проверка
 
 ```bash
-godot --headless --path . -s tests/test_input.gd
+for t in input player firefly; do
+  godot --headless --fixed-fps 60 --path . -s tests/test_$t.gd
+done
 godot --path . -s tests/shot.gd -- /папка/для/снимков
 ```
 
 ## Материалы
 
-Текстуры и модели: [Poly Haven](https://polyhaven.com), лицензия CC0.
+Текстуры, лампа, бочка и ящик: [Poly Haven](https://polyhaven.com), лицензия CC0.
+
+Модель «Светляка» и все звуки созданы скриптами из `tools/` (Python и numpy):
+
+```bash
+python3 tools/make_firefly.py assets/creature/firefly.glb
+python3 tools/make_sounds.py assets/sound
+```
