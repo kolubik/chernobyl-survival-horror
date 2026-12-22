@@ -95,6 +95,8 @@ Canvas Panel на весь экран. Чем ниже строка, тем вы
 
 ### Экран «Наденьте наушники» (ТЗ-45)
 
+На стенде — только этот экран. [Интро и Главное меню](intro_chronology_spec.md) (ТЗ-73) собираются отдельно.
+
 - [ ] `WBP_Headphones`: чёрный фон и Text, привязанный к `ST_UI` → `Headphones.Title`.
 - [ ] `BP_ZeroPlayerController`, BeginPlay: Create Widget `WBP_Headphones` → Add to Viewport.
 - [ ] По касанию: Remove from Parent → Create `WBP_HUD` → Add to Viewport → Set Input Mode Game And UI.

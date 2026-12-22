@@ -31,6 +31,8 @@ done | xargs -0 -n 2 -P "$JOBS" bash -c 'check_one "$0" "$1"'
 echo "compiled   $(echo "$FILES" | wc -l) файлов x 4 варианта (clang, g++; C++17, C++20), предупреждений нет"
 
 python3 -I lint.py
+python3 -I stealth_windows.py > "$OUT/stealth.txt" || { cat "$OUT/stealth.txt"; exit 1; }
+tail -n 2 "$OUT/stealth.txt" | grep "^stealth"
 
 { find "$SRC" -name '*.cpp'; ls test_*.cpp; } | xargs -P "$JOBS" -I{} bash -c 'build_one {}'
 MODULE=$(find "$SRC" -name '*.cpp' | while read -r F; do echo "$OUT/obj/$(basename "${F%.cpp}").o"; done)

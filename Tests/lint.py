@@ -65,9 +65,21 @@ b = open(os.path.join(SRC, 'ZeroAsh.Build.cs'), encoding='utf-8').read(); code =
 if 'UnrealEd' in code: bad.append('Build.cs: UnrealEd')
 if b.count('{') != b.count('}'): bad.append('Build.cs: скобки')
 import csv
-ui = {r['Key'] for r in csv.DictReader(open(os.path.join(ROOT, 'docs', 'data', 'ST_UI_keys.csv'), encoding='utf-8-sig'))}
+rows = list(csv.DictReader(open(os.path.join(ROOT, 'docs', 'data', 'ST_UI_keys.csv'), encoding='utf-8-sig')))
+ui = {r['Key'] for r in rows}
+if len(ui) != len(rows): bad.append('ST_UI_keys.csv: повторяются ключи')
+bad += [f"ST_UI_keys.csv: пустая строка {r['Key']}" for r in rows if not (r['Key'] and r['SourceString'])]
 used = set()
-for f in files: used |= set(re.findall(r'TEXT\("((?:Interact|Action|Headphones)\.[\w.]+)"\)', open(f, encoding='utf-8').read()))
+for f in files: used |= set(re.findall(r'TEXT\("((?:Interact|Action|Headphones|Intro|Menu)\.[\w.]+)"\)', open(f, encoding='utf-8').read()))
 bad += [f'нет ключа {k} в ST_UI_keys.csv' for k in sorted(used - ui)]
+# Ключи и ссылки в документах
+for f in sorted(glob.glob(ROOT + '/docs/*.md')) + [os.path.join(ROOT, 'CLAUDE.md')]:
+    t = open(f, encoding='utf-8').read(); name = os.path.basename(f)
+    bad += [f'{name}: нет ключа {k} в ST_UI_keys.csv' for k in re.findall(r'`((?:Intro|Menu|Headphones)\.[\w.]+)`', t) if k not in ui]
+    for link, anchor in re.findall(r'\]\((?!https?:)([^)#]*)(?:#([^)]*))?\)', t):
+        target = os.path.join(os.path.dirname(f), link) if link else f
+        if not os.path.exists(target): bad.append(f'{name}: битая ссылка {link}'); continue
+        heads = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in re.findall(r'^#+ (.+)$', open(target, encoding='utf-8').read(), re.M)] if anchor else []
+        if anchor and anchor not in heads: bad.append(f'{name}: нет раздела {link}#{anchor}')
 print(f'lint       файлов {len(files)}, UPROPERTY {props}, типов {len(names)}, ошибок {len(bad)}')
 print('\n'.join(bad)); sys.exit(bool(bad))

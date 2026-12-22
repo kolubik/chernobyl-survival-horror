@@ -200,6 +200,8 @@ Investigate ──8 с без находок──► Patrol
 
 ## 5. Тестовая сцена `L_VS_Greybox`
 
+Это технический стенд, а не игровой уровень. Размеры игры — в [world_scale_and_streaming.md](world_scale_and_streaming.md) (ТЗ-74).
+
 | Участок | Размер | Что проверяем |
 |---|---|---|
 | С1. Сухой коридор | 16 × 3 м | Шаги по `Concrete_Dry`, луч, рывок |
@@ -242,3 +244,88 @@ Adreno 642L и Mali-G68 MC4, участок С5.
 |---|---|
 | UI-оверлей или Post-Process (ТЗ-37) | Оверлей, если он укладывается в 0,5 мс на Mali-G68. Post-Process — если оверлей не уложился или зерно выглядит плохо, а сам Post-Process в 0,5 мс укладывается |
 | Mobile Forward или Deferred | Forward, если Deferred не быстрее хотя бы на 1 мс на обоих устройствах. На OpenGL ES 3.2 доступен только Forward |
+
+## 6. Контракты будущей реализации (ТЗ-73, ТЗ-74)
+
+Набросок. **Кода в `Source/` ещё нет, компилятором не проверялось.** Пишем после первого успешного `Build.bat`, существующие классы не меняем.
+
+| Тип | Папка | Зависит от |
+|---|---|---|
+| `EIntroAct`, `FIntroTextCue`, `FIntroLayer`, `FIntroActData`, `UIntroSequenceData` | `Core/` | — |
+| `UIntroSequenceWidget` | `UI/` | Только `Core/` |
+| `EStreamingGateState` | `Core/` | — |
+| `UStreamingGateComponent` | `Gameplay/` | Только `Core/` |
+
+### Интро
+
+```cpp
+UENUM(BlueprintType)
+enum class EIntroAct : uint8 { Before, During, After };
+
+USTRUCT(BlueprintType)
+struct FIntroTextCue
+{
+	FName Key;                  // Ключ ST_UI, не готовый текст
+	float StartSeconds = 0.0f;  // От начала акта
+	float EndSeconds = 0.0f;
+	bool bIsDate = false;       // Дата над субтитром
+};
+
+USTRUCT(BlueprintType)
+struct FIntroLayer
+{
+	TSoftObjectPtr<UTexture2D> Texture;
+	float ParallaxShare = 0.0f; // Доля ширины экрана, до 0,02
+};
+
+USTRUCT(BlueprintType)
+struct FIntroActData
+{
+	EIntroAct Act = EIntroAct::Before;
+	float DurationSeconds = 0.0f;
+	TArray<FIntroLayer> Layers;
+	TArray<FIntroTextCue> Texts;
+	TSoftObjectPtr<UMaterialInterface> Material;
+	TSoftObjectPtr<USoundBase> Sound;
+};
+```
+
+`UIntroSequenceData` — Primary Data Asset с массивом `FIntroActData`.
+
+`UIntroSequenceWidget : UUserWidget`:
+
+| Элемент | Контракт |
+|---|---|
+| `StartIntro(UIntroSequenceData*)` | Запускает Акт I. Повторный вызов начинает сначала |
+| `SkipIntro()` | Работает с первого кадра и до загрузки слоёв. Повторный вызов ничего не делает |
+| `GetCurrentAct()` | Текущий акт |
+| `OnIntroActChanged(EIntroAct)` | Для звука и анимации в Blueprint |
+| `OnIntroFinished(bool bSkipped)` | Ровно один раз. По нему открывается меню и ставится `bIntroSeen` |
+
+Сценарий идёт по данным, а не по числам в коде. На паузе приложения время не идёт. Меню — Blueprint `WBP_MainMenu`, отдельный класс C++ ему не нужен.
+
+### Шлюз
+
+```cpp
+UENUM(BlueprintType)
+enum class EStreamingGateState : uint8 { Idle, Loading, Ready, Crossing };
+```
+
+`UStreamingGateComponent : UActorComponent`:
+
+| Элемент | Контракт |
+|---|---|
+| `SectorA`, `SectorB` | Имена подуровней по обе стороны. Ровно два |
+| `RequestSector(FName)` | Начинает фоновую загрузку. Повторный вызов безопасен |
+| `CanOpenInnerDoor()` | `true`, только когда подуровень загружен **и виден** |
+| `ReleaseSector(FName)` | Выгружает сектор за закрытой дверью. Сектор с игроком не выгружает |
+| `OnGateStateChanged(EStreamingGateState)` | Двери, звук, автосохранение |
+
+- Внешняя дверь компонент не спрашивает и открывается всегда.
+- `ANoiseDoor` не меняется: в Blueprint гермодвери её открытие проверяет `CanOpenInnerDoor()`.
+- Сектор игрока хранится в `FSaveSnapshot::LevelName`, открытые срезки — в `DoorStates`.
+
+### Тесты к реализации
+
+- Интро: длительности, «Пропустить» на каждом этапе, `OnIntroFinished` ровно один раз, все ключи есть в `ST_UI`.
+- Шлюз: дверь закрыта до видимости сектора, в памяти не больше двух секторов, сектор с игроком не выгружается.
