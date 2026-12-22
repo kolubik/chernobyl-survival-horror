@@ -19,8 +19,17 @@ public class ZeroAsh : ModuleRules
 			"GameplayTags"
 		});
 
+		// Gameplay/
+		// EnhancedInput: одноимённый плагин должен быть включён в .uproject.
+		// InputCore: типы клавиш в заголовках ввода. PhysicsCore: UPhysicalMaterial.
+		PublicDependencyModuleNames.AddRange(new string[]
+		{
+			"EnhancedInput",
+			"InputCore",
+			"PhysicsCore"
+		});
+
 		// Добавим вместе с кодом, который их использует:
-		//   Gameplay/ : InputCore, EnhancedInput, PhysicsCore
 		//   AI/       : AIModule, NavigationSystem
 		//   UI/       : UMG, Slate, SlateCore
 	}

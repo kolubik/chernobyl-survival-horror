@@ -5,6 +5,8 @@
 #include "Core/ZeroCoreTypes.h"
 #include "ZeroCoreInterfaces.generated.h"
 
+class AActor;
+
 // Все интерфейсы реализуются в C++ и вызываются через Cast<IИмя>(Object).
 // Blueprint-классы получают их, наследуясь от C++-класса.
 
@@ -166,6 +168,55 @@ public:
 	virtual FVector GetDosimeterTargetLocation() const = 0;
 
 	virtual float GetNeedleReactionRadiusCm() const = 0;
+};
+
+// ---------------------------------------------------------------------------
+// IInputRouter: UI передаёт касания, не подключая заголовки Gameplay
+// ---------------------------------------------------------------------------
+
+UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
+class UInputRouter : public UInterface
+{
+	GENERATED_BODY()
+};
+
+// Реализует UInputManagerSubsystem. Виджеты получают его через UZeroCoreHub::GetInputRouter().
+class ZEROASH_API IInputRouter
+{
+	GENERATED_BODY()
+
+public:
+	// true: палец закреплён за ролью до ReleasePointer. false: виджет должен вернуть Unhandled.
+	virtual bool TryClaimPointer(int32 PointerIndex, ETouchRole TouchRole, const FVector2D& StartPosition) = 0;
+
+	virtual void ReleasePointer(int32 PointerIndex) = 0;
+
+	// Значения от пальца без нужной роли игнорируются.
+	virtual void SetMoveAxis(int32 PointerIndex, const FVector2D& Axis) = 0;
+
+	virtual void AddLookDelta(int32 PointerIndex, const FVector2D& DeltaSlateUnits) = 0;
+
+	virtual void PressAction(int32 PointerIndex, EZeroInputAction Action) = 0;
+};
+
+// ---------------------------------------------------------------------------
+// IInteractable: предметы под прицелом взгляда (ТЗ-56)
+// ---------------------------------------------------------------------------
+
+UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
+class UInteractable : public UInterface
+{
+	GENERATED_BODY()
+};
+
+class ZEROASH_API IInteractable
+{
+	GENERATED_BODY()
+
+public:
+	virtual FInteractPrompt GetInteractPrompt() const = 0;
+
+	virtual void Interact(AActor* Interactor) = 0;
 };
 
 // ---------------------------------------------------------------------------

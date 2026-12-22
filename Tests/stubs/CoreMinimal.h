@@ -24,7 +24,10 @@ enum { INDEX_NONE = -1 };
 #define UINTERFACE(...)
 #define UPROPERTY(...)
 #define UFUNCTION(...)
-#define GENERATED_BODY()
+// Раскрывается в макрос из *.generated.h по номеру строки, как в настоящем UHT.
+#define ZGB_JOIN2(A, B, C) A##_##B##_##C
+#define ZGB_JOIN(A, B, C) ZGB_JOIN2(A, B, C)
+#define GENERATED_BODY() ZGB_JOIN(CURRENT_FILE_ID, __LINE__, GENERATED_BODY)
 #define FORCEINLINE inline
 #define check(x) do { if (!(x)) { std::printf("check failed: %s\n", #x); std::abort(); } } while (0)
 #define ensure(x) (!!(x))
@@ -71,7 +74,7 @@ template<class T> struct TSet {
 template<class K, class Val> struct TMap {
 	std::map<K, Val> M; Val& Add(const K& Key, const Val& X) { return M[Key] = X; } Val* Find(const K& Key) { auto I = M.find(Key); return I == M.end() ? nullptr : &I->second; }
 	const Val* Find(const K& Key) const { auto I = M.find(Key); return I == M.end() ? nullptr : &I->second; } bool Contains(const K& Key) const { return M.count(Key) > 0; }
-	void Reset() { M.clear(); } int32 Num() const { return (int32)M.size(); } bool IsEmpty() const { return M.empty(); }
+	int32 Remove(const K& Key) { return (int32)M.erase(Key); } void Reset() { M.clear(); } int32 Num() const { return (int32)M.size(); } bool IsEmpty() const { return M.empty(); }
 	struct TPair { const K& Key; Val& Value; }; struct It { typename std::map<K, Val>::iterator I; TPair operator*() { return { I->first, I->second }; } It& operator++() { ++I; return *this; } bool operator!=(const It& O) const { return I != O.I; } };
 	It begin() { return { M.begin() }; } It end() { return { M.end() }; }
 	struct TCPair { const K& Key; const Val& Value; }; struct CIt { typename std::map<K, Val>::const_iterator I; TCPair operator*() const { return { I->first, I->second }; } CIt& operator++() { ++I; return *this; } bool operator!=(const CIt& O) const { return I != O.I; } };
@@ -97,11 +100,11 @@ struct FVector {
 };
 inline const FVector FVector::ZeroVector{}; inline const FVector FVector::ForwardVector{ 1, 0, 0 }; inline const FVector FVector::UpVector{ 0, 0, 1 };
 struct FRotator {
-	double Pitch, Yaw, Roll; FRotator(double P = 0, double Y = 0, double R = 0) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator;
+	double Pitch, Yaw, Roll; FRotator(double P = 0, double Y = 0, double R = 0) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator; static double NormalizeAxis(double A) { A = std::fmod(A, 360.0); return A > 180 ? A - 360 : A < -180 ? A + 360 : A; }
 	FVector Vector() const { double P = Pitch * M_PI / 180, Y = Yaw * M_PI / 180; return { std::cos(P) * std::cos(Y), std::cos(P) * std::sin(Y), std::sin(P) }; }
 };
 inline const FRotator FRotator::ZeroRotator{};
-struct FTransform { FVector L; FTransform() = default; explicit FTransform(const FVector& I) : L(I) {} static const FTransform Identity; FVector InverseTransformPosition(const FVector& P) const { return P - L; } FVector GetLocation() const { return L; } };
+struct FTransform { FVector L; FTransform() = default; explicit FTransform(const FVector& I) : L(I) {} static const FTransform Identity; FVector InverseTransformPosition(const FVector& P) const { return P - L; } FVector GetLocation() const { return L; } void SetLocation(const FVector& P) { L = P; } };
 inline const FTransform FTransform::Identity{};
 struct FMath {
 	static double Acos(double X) { return std::acos(X); } static double RadiansToDegrees(double R) { return R * 180 / M_PI; }

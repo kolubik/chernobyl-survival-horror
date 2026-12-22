@@ -124,6 +124,87 @@ enum class ETouchRole : uint8
 	Action
 };
 
+UENUM(BlueprintType)
+enum class EZeroInputAction : uint8
+{
+	Move,
+	Look,
+	Crouch,
+	Run,
+	HoldBreath,
+	Flashlight,
+	Dynamo,
+	Interact
+};
+
+UENUM(BlueprintType)
+enum class EZeroInputPhase : uint8
+{
+	Started,
+	Ongoing,
+	Ended
+};
+
+// Контекстные иконки (ТЗ-56).
+UENUM(BlueprintType)
+enum class EInteractIcon : uint8
+{
+	None,
+	Hand,
+	Eye,
+	Gear
+};
+
+// Симптомы накопленной дозы (ТЗ-19) по возрастанию.
+UENUM(BlueprintType)
+enum class EDoseSymptom : uint8
+{
+	None,
+	WhiteDots,
+	Cough,
+	Bleeding,
+	Death
+};
+
+UENUM(BlueprintType)
+enum class EPlayerLossReason : uint8
+{
+	CaughtByCreature,
+	RadiationDose,
+	BloodLoss
+};
+
+// ---------------------------------------------------------------------------
+// Тексты
+// ---------------------------------------------------------------------------
+
+// Id таблицы строк, созданной как ассет, равен её пути. Папка /Game/Localization
+// должна быть в Directories to Always Cook, иначе тексты не попадут в сборку.
+namespace ZeroStringTables
+{
+	inline const TCHAR* const UI = TEXT("/Game/Localization/ST_UI.ST_UI");
+	inline const TCHAR* const Items = TEXT("/Game/Localization/ST_Items.ST_Items");
+	inline const TCHAR* const Subtitles = TEXT("/Game/Localization/ST_Subtitles.ST_Subtitles");
+}
+
+// Подсказка взаимодействия. Готового текста здесь нет, только ключ в ST_UI.
+USTRUCT(BlueprintType)
+struct ZEROASH_API FInteractPrompt
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ZeroAsh|UI")
+	EInteractIcon Icon = EInteractIcon::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ZeroAsh|UI")
+	FString TextKey;
+
+	bool IsSameAs(const FInteractPrompt& Other) const
+	{
+		return Icon == Other.Icon && TextKey == Other.TextKey;
+	}
+};
+
 // ---------------------------------------------------------------------------
 // Мультитач
 // ---------------------------------------------------------------------------

@@ -27,6 +27,21 @@ Gameplay, AI и UI общаются через интерфейсы `Core/`. Н�
 | `IShelterOccupant` | `UShelterComponent` | AI узнаёт об укрытии и дыхании |
 | `IDosimeterTarget` | Твари | Реакция стрелки ДП-5В |
 | `ISaveable` | Сохраняемые объекты | Снимок состояния |
+| `IInputRouter` | `UInputManagerSubsystem` | UI передаёт касания, не подключая Gameplay |
+| `IInteractable` | Двери, укрытия | Подсказка и действие |
+
+### `UZeroCoreHub`
+
+Game Instance Subsystem в `Core/`. Через него папки узнают друг о друге: события и слабые ссылки, без логики.
+
+| Событие или список | От кого | Кому |
+|---|---|---|
+| `OnInteractPromptChanged`, `OnBreathChanged`, `OnPlayerConditionChanged` | Gameplay | UI |
+| `OnForcedInhale` | Gameplay | AI |
+| `OnDosimeterDisableRequested` | AI (вопль, Alpha) | Gameplay |
+| `OnPlayerLost` | AI или Gameplay | `SaveLoadManager` |
+| Слушатели шума, цели дозиметра | AI | Gameplay |
+| `GetInputRouter()` | Gameplay | UI |
 
 ## 2. Менеджеры
 
@@ -37,7 +52,7 @@ Local Player Subsystem поверх Enhanced Input.
 | Элемент | Назначение |
 |---|---|
 | `UFloatingJoystickWidget` | Левая часть экрана, движение |
-| `ULookSwipeArea` | Правая часть экрана, обзор |
+| `ULookSwipeWidget` | Правая часть экрана, обзор |
 | `UGyroInputAdapter` | Поворот — наведение луча; крен зарезервирован под выглядывание (ТЗ-17, Alpha) |
 | `FTouchPointerMap` | Роль (`Move`, `Look`, `Action`) закреплена за `PointerIndex` до отпускания пальца |
 | `OnInputActionChanged` | Действие, фаза, значение |
@@ -55,7 +70,7 @@ World Subsystem. Порядок обработки шума:
 4. `FNoiseEvent::ComputeDepthCm()` считает глубину слышимости.
 5. `UCreatureProfile::ClassifyNoise()` решает, что это значит для твари.
 
-Шаги приходят из анимации, динамо — каждые 0,5 с удержания.
+Динамо шумит каждые 0,5 с удержания. Шаги приходят из анимации через `EmitFootstep`. Пока анимаций нет, `AZeroPlayerCharacter` считает шаг через каждые 75 см пути.
 
 **Канал `SurfaceProbe`** (Project Settings → Collision → New Trace Channel, Default Response = **Block**):
 
@@ -106,7 +121,9 @@ Game Instance Subsystem. Сейчас заготовка: `ISaveable`, `FSaveSna
 
 ### Компоненты игрока
 
-`UFlashlightComponent`, `UBreathComponent`, `UShelterComponent`, `UPlayerConditionComponent` (доза; HP и пси-фон — в Alpha).
+`UFlashlightComponent`, `UBreathComponent`, `UShelterComponent`, `UPlayerConditionComponent` (доза, HP, кровотечение, фильтр; пси-фон только хранится, расчёт — в Alpha).
+
+`AZeroPlayerCharacter` соединяет их с вводом. `ANoiseDoor` и `AShelterSpot` — дверь и укрытие для сцены. Консольная команда `ZeroBolt` — отладочный удар болта.
 
 ## 3. Автомат «Светляка» (ТЗ-22)
 

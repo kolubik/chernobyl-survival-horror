@@ -59,7 +59,7 @@ for b, r in base.items():
 for f in files:
     if not f.endswith('.cpp'): continue
     t = open(f, encoding='utf-8').read(); h = f[:-4] + '.h'; ht = open(h, encoding='utf-8').read()
-    for fn in re.findall(r'AddDynamic\(this, &\w+::(\w+)\)', t):
+    for fn in re.findall(r'Add(?:Unique)?Dynamic\(this, &\w+::(\w+)\)', t):
         if not re.search(r'UFUNCTION\([^)]*\)\s*\n\s*(?:virtual )?void ' + fn + r'\(', ht): bad.append(f'{os.path.basename(f)}: {fn} без UFUNCTION')
 b = open(os.path.join(SRC, 'ZeroAsh.Build.cs'), encoding='utf-8').read(); code = re.sub(r'//[^\n]*', '', b)
 if 'UnrealEd' in code: bad.append('Build.cs: UnrealEd')
