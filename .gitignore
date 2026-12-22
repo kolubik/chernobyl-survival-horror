@@ -1,0 +1,20 @@
+# Unreal Engine 5
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+
+# IDE
+.vs/
+*.sln
+*.VC.db
+*.opensdf
+*.opendb
+*.suo
+*.sdf
+*.user
+*.log
+
+# Сборка тестов на заглушках
+Tests/.out/

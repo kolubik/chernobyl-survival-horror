@@ -213,6 +213,11 @@ public:
 	}
 
 	// DepthCm: результат FNoiseEvent::ComputeDepthCm, преграды уже учтены.
+	//
+	// Правило болта (ТЗ-18):
+	//   Patrol, Stalk, Investigate, Retreat: отвлекает к месту удара, но не вызывает Hunt даже ближе 1.5 м.
+	//   Hunt: игнорируется, бесконечные болты не должны сбивать погоню.
+	//   Прямое попадание в тварь: Hunt, а если она уже охотится, то HuntRefresh.
 	ECreatureTrigger ClassifyNoise(ECreatureState CurrentState, const FNoiseEvent& NoiseEvent, float DepthCm, float DistanceCm) const
 	{
 		if (!bReactsToNoise || CurrentState == ECreatureState::Stunned)
@@ -229,7 +234,7 @@ public:
 
 		if (CurrentState == ECreatureState::Hunt)
 		{
-			return ECreatureTrigger::HuntRefresh;
+			return bIsBolt && !bBoltHitCreature ? ECreatureTrigger::None : ECreatureTrigger::HuntRefresh;
 		}
 		if (bBoltHitCreature)
 		{

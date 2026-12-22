@@ -100,7 +100,7 @@
 
 - `Stunned` не используется.
 - **Тихий шум** во время поиска уточняет точку поиска. `Hunt` он вызывает только ближе 1,5 м.
-- **Болт** вызывает только `Investigate`, даже ближе 1,5 м. Исключение — прямое попадание в тварь. Во время `Hunt` болт переводит цель на место удара.
+- **Болт** вызывает только `Investigate`, даже ближе 1,5 м. Исключение — прямое попадание в тварь. Во время `Hunt` обычный болт игнорируется: бесконечный запас не должен сбивать погоню.
 - **Вопль:** действует в 15 м, глушит слух на 4 с и отключает дозиметр на 12 с. Повтор не раньше чем через 30 с.
 - **Поимка:** ближе 1,5 м в `Hunt`.
 - **Имитация или галлюцинация:** стрелка ДП-5В реагирует на тварь с 12 м, на галлюцинации не реагирует.
@@ -129,7 +129,9 @@
 
 Участок О3–О4 проходится вприсядку с запасом 2 м до радиуса слышимости.
 
-> Окна рассчитаны при поиске 8 с. При изменении `InvestigateDurationDefault`, скоростей или радиусов их нужно пересчитать.
+**Как считали.** Реакция 0,5 с, путь к месту удара 1,8 м/с, поиск 8,0 с, возврат на Т1 1,0 м/с. Игрок идёт 8 м по воде 0,6 м/с, его слышно на 5 м. Окно — все моменты старта, при которых тварь ни разу не оказывается ближе 5 м.
+
+> Здесь действует `InvestigateDurationDefault` = 8,0 с, а не 6,0 с для укрытия. При изменении таймера, скоростей или радиусов окна нужно пересчитать.
 
 ### От предохранителя к щитку
 
@@ -272,3 +274,48 @@
 | Первое обнаружение | До него он не телепортируется и отсчёт разрыва не идёт. Незамеченный уходит через 30 с |
 
 Разница между 0,7 и 1,5 с — осознанное наказание: короткий отворот даёт ему скачок, но не обнуляет взгляд.
+
+## 11. Промпты концептов (ТЗ-30)
+
+Три утверждённые правки уже внесены: нейтральная поза «Светляка», отдельный ракурс «Эхо-Матери» и приглушённый цвет стен пролога.
+
+
+### «Светляк»
+
+`hunched posture` заменено на `upright neutral posture` ради риггинга. Изгиб позвоночника возвращаем позой в риге.
+
+```
+3D horror creature concept, Chernobyl mutant humanoid stalker, height 2.3m, skinless charred carbonized flesh resembling burnt wood and graphite rods, glowing pale green radioactive veins between ribs and hollow eye sockets, elongated crooked limbs, upright neutral posture, hyper-realistic PBR textures, wet ash and soot, grim dark lighting, volumetric dust, neutral T-pose for 3D rigging, Unreal Engine 5 style, 8k resolution --ar 1:1 --v 6.0
+```
+
+### «Эхо-Мать»: концепт
+
+```
+Terrifying bio-mechanical horror monster, Chernobyl anomaly, fused grotesque limbs with rusted industrial cables and ventilation pipes, moving on spider-like bony legs, a deformed rusted Soviet megaphone speaker instead of a head, wet rotting flesh textures, hanging rags, desaturated cold color palette with rust accents, concept sheet front and side view, high detail sculpt, ZBrush render style --ar 16:9
+```
+
+### «Эхо-Мать»: ракурс для Image-to-3D
+
+```
+Terrifying bio-mechanical horror monster, Chernobyl anomaly, fused grotesque limbs with rusted industrial cables and ventilation pipes, moving on spider-like bony legs, a deformed rusted Soviet megaphone speaker instead of a head, wet rotting flesh textures, hanging rags, desaturated cold color palette with rust accents, single full-body creature, front three-quarter view, plain light grey background, even lighting, high detail sculpt, ZBrush render style --ar 16:9
+```
+
+### «Пустотник»
+
+```
+Creepy Chernobyl liquidator ghost monster, empty heavy rubberized yellow-grey hazmat suit L-1, cracked GP-5 gas mask with pitch black void and floating dark ash inside, slight gravitational distortion aura, tattered dirty fabric, cinematic eerie horror lighting, photorealistic, game-ready character design, A-pose --ar 2:3
+```
+
+### Модульный коридор
+
+```
+Modular Soviet industrial corridor kit, Chernobyl abandoned power plant, peeling teal and grey paint, exposed rusty pipes, broken fluorescent ceiling lights, debris and ash on cracked concrete floor, realistic game environment asset sheet, PBR textures, moody dark horror atmosphere --ar 16:9
+```
+
+### Модульный переход и котельная (пролог)
+
+Цвет стен приглушён, чтобы не спорить со светло-зелёной поликлиникой.
+
+```
+Modular Soviet flooded underground passage and boiler room kit, abandoned Pripyat, heavily stained dull grey paint, mostly bare dirty concrete, exposed rusty pipes with leaking steam, knee-deep dark opaque water, raised dry concrete islands and ledges, old industrial boilers, electrical fuse panel, dim amber emergency lamps, debris and ash on cracked concrete, realistic game environment asset sheet, PBR textures, moody dark claustrophobic horror atmosphere --ar 16:9
+```

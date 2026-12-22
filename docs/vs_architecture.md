@@ -1,6 +1,6 @@
 # Архитектура Vertical Slice
 
-Статус: утверждена. Код папки `Core/` написан и проверен на заглушках UE, **сборки в Unreal ещё не было**.
+Статус: утверждена. Код проверяется на заглушках UE (`Tests/run_tests.sh`), **сборки в Unreal ещё не было**.
 
 ## 1. Структура
 
@@ -61,9 +61,9 @@ World Subsystem. Порядок обработки шума:
 
 | Объект | Настройка |
 |---|---|
-| Плоскость `Water_Deep` | Query Only, `SurfaceProbe` = Block, `Pawn` = Ignore или Overlap |
+| Плоскость `Water_Deep` | Query Only, `SurfaceProbe` = Block, `Pawn` и `Visibility` = Ignore или Overlap |
 | Сухой пол | Профиль `BlockAll` |
-| Капсула игрока и триггерные объёмы | `SurfaceProbe` = Ignore |
+| Капсула персонажа, все триггеры и невидимые блокираторы | `SurfaceProbe` = Ignore |
 
 `ECC_GameTraceChannel1` верен, только если канал создан первым. Сверить с `Config/DefaultEngine.ini`:
 
@@ -102,7 +102,7 @@ World Subsystem, 10 раз в секунду.
 
 ### `SaveLoadManager` — `USaveLoadSubsystem`
 
-Game Instance Subsystem. Сейчас заготовка: `ISaveable`, `FSaveSnapshot` с номером версии, `OnSaveCompleted`, `OnLoadCompleted`. Запись JSON с шифрованием (ТЗ-61) — в Alpha. При смерти в Vertical Slice сцена перезапускается.
+Game Instance Subsystem. Сейчас заготовка: `ISaveable`, `FSaveSnapshot` с номером версии и состоянием игрока (П-18), только в памяти, `OnSaveCompleted`, `OnLoadCompleted`. Запись JSON с шифрованием (ТЗ-61) — в Alpha. При смерти в Vertical Slice сцена перезапускается.
 
 ### Компоненты игрока
 
@@ -130,6 +130,7 @@ Investigate ──8 с без находок──► Patrol
 | После рывка | Пауза 2 с, затем преследование 3,2 м/с |
 | Откат ослепления | 8 с после выхода из `Stunned` |
 | Глубокий шум | Глубина от 8 м или любой шум ближе 1,5 м, кроме болта |
+| Болт | Отвлекает в `Patrol`, `Investigate` и `Retreat`. В `Hunt` игнорируется. Прямое попадание — `Hunt` |
 | Скорости | `Patrol` 0,9 м/с, `Investigate` 1,8 м/с |
 | Поиск | 8 с, у занятого укрытия — 6 с |
 | Поимка | Ближе 1,0 м в `Hunt` |
@@ -142,7 +143,26 @@ Investigate ──8 с без находок──► Patrol
 
 Одновременные сигналы: луч в упор важнее глубокого шума, глубокий — важнее обычного.
 
-## 4. Тестовая сцена `L_VS_Greybox`
+## 4. Контракты данных
+
+| Структура | Поля |
+|---|---|
+| `FNoiseEvent` | Тег источника, действие, поверхность, громкость, точка, радиус до преград, прямое попадание, время |
+| `FNoiseProfileRow` | Действие, поверхность, радиус, громкость |
+| `FCreatureStimulus` | Тип, причина (`ECreatureTrigger`), точка, сила, время |
+| `FBeamSample` | Начало, направление, угол, дальность, яркость |
+| `FStateTransitionRow` | Откуда, куда, причина, порог, приоритет |
+| `FInvestigateTimings` | `InvestigateDurationDefault` = 8,0 с, `InvestigateDurationShelter` = 6,0 с |
+| `FGazeThresholds` | Пороги «Пустотника» (Alpha) |
+| `FRadiationSample` | Мощность дозы, вклад твари в стрелку, заражён ли воздух |
+| `FFlashlightState` | Включён, заряд, крутится ли динамо, мерцает ли |
+| `FPlayerConditionState` | Доза, HP, пси-фон, кровотечение, фильтр |
+| `FTouchPointerMap` | Роль каждого пальца по `PointerIndex` |
+| `FSaveSnapshot` | Версия, уровень, позиция, инвентарь, двери, заряды, доза, HP, пси-фон, фильтр, кровотечение |
+
+Главная цепочка: динамо → `FNoiseEvent` → преграды → `UAIListenerComponent` → `FCreatureStimulus` → `AIStateMachine` → `OnStateChanged`.
+
+## 5. Тестовая сцена `L_VS_Greybox`
 
 | Участок | Размер | Что проверяем |
 |---|---|---|

@@ -19,9 +19,12 @@ namespace ZeroCollision
 	// Project Settings -> Collision -> New Trace Channel:
 	//   Name = SurfaceProbe, Default Response = Block.
 	// Block выбран намеренно: при Ignore обычный пол с профилем BlockAll пропускал бы луч.
-	// Плоскость Water_Deep: Collision Enabled = Query Only, SurfaceProbe = Block, Pawn = Ignore (или Overlap).
-	// Сухой пол:            профиль BlockAll, отдельная настройка не нужна.
-	// Капсула игрока и все триггерные объёмы: SurfaceProbe = Ignore.
+	//
+	// ОБЯЗАТЕЛЬНО, иначе луч остановится раньше пола или воды:
+	//   Плоскость Water_Deep: Collision Enabled = Query Only, SurfaceProbe = Block,
+	//                         Pawn и Visibility = Ignore (или Overlap).
+	//   Сухой пол:            профиль BlockAll, отдельная настройка не нужна.
+	//   Капсула персонажа, ВСЕ триггерные объёмы и невидимые блокираторы: SurfaceProbe = Ignore.
 	// Луч под ноги встречает воду раньше пола, а капсула проходит сквозь воду.
 	//
 	// ECC_GameTraceChannel1 верен, только если SurfaceProbe создан первым из каналов проекта.
@@ -445,13 +448,14 @@ struct ZEROASH_API FPlayerConditionState
 // Сохранение
 // ---------------------------------------------------------------------------
 
-// Содержимое строго по ТЗ-61. Запись в JSON с шифрованием: Alpha.
+// Содержимое по ТЗ-61 и П-18. В Vertical Slice снимок живёт только в памяти: запись на диск отключена.
+// Запись в JSON с шифрованием: Alpha.
 USTRUCT(BlueprintType)
 struct ZEROASH_API FSaveSnapshot
 {
 	GENERATED_BODY()
 
-	// Увеличивать при любом изменении состава полей.
+	// Увеличивать при изменении состава полей после того, как в Alpha появится запись на диск.
 	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save")
 	int32 SaveVersion = 1;
 
@@ -472,4 +476,21 @@ struct ZEROASH_API FSaveSnapshot
 	// Предмет -> заряд 0..1.
 	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save")
 	TMap<FName, float> ItemCharges;
+
+	// --- Состояние игрока (П-18): без него загрузка лечила бы игрока ---
+
+	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save")
+	float DoseSv = 0.0f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save")
+	float HealthHp = 100.0f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save")
+	float PsiPercent = 0.0f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save", meta = (Units = "s"))
+	float FilterSecondsRemaining = 180.0f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "ZeroAsh|Save")
+	bool bIsBleeding = false;
 };
